@@ -194,3 +194,16 @@ def test_privacy_page(client):
     response = client.get("/privacy")
     assert response.status_code == 200
     assert "Privacy Policy" in response.get_data(as_text=True)
+
+
+def test_home_page_embeds_the_elevenlabs_widget(client):
+    page = client.get("/").get_data(as_text=True)
+    assert '<elevenlabs-convai agent-id="agent_9601m9x828dzfgftp39kz7h0ve4s">' in page
+    assert "convai-widget-embed" in page
+
+
+def test_home_page_hides_widget_without_agent_id(client):
+    with patch.object(leetbot, "ELEVENLABS_AGENT_ID", ""):
+        page = client.get("/").get_data(as_text=True)
+    assert "elevenlabs-convai" not in page
+    assert "LeetBot" in page

@@ -15,6 +15,7 @@ Run on Render: gunicorn app:app --workers 1 --threads 8
 language choice - lives inside the process and would not be shared by several.)
 """
 
+import html
 import logging
 # Loaded here on purpose: the "requests" library imports netrc lazily, the first
 # time it sends something. If that first time happens in two background threads
@@ -307,9 +308,49 @@ def privacy():
     return PRIVACY_PAGE, 200
 
 
+# The home page. It also shows the ElevenLabs voice assistant widget, so
+# visitors can talk to the agent by voice right in the browser.
+ELEVENLABS_AGENT_ID = os.getenv("ELEVENLABS_AGENT_ID", "agent_9601m9x828dzfgftp39kz7h0ve4s").strip()
+
+HOME_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeetBot</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;
+       line-height:1.6;color:#222;background:#fff}
+  code{background:#f2f2f2;padding:1px 5px;border-radius:4px}
+  @media (prefers-color-scheme: dark){body{color:#eee;background:#111}code{background:#222}}
+</style></head><body>
+<h1>LeetBot</h1>
+<p>A WhatsApp chatbot that solves LeetCode problems in C++, C and Python and
+explains pattern-printing problems.</p>
+<h2>On WhatsApp, send</h2>
+<ul>
+<li>a problem number: <code>1</code>, <code>#206</code></li>
+<li>a slug or link: <code>two-sum</code>, leetcode.com/problems/two-sum</li>
+<li>any question: <code>print a hollow diamond of stars</code></li>
+<li><code>lang cpp</code>, <code>lang c</code>, <code>lang python</code> or <code>lang all</code></li>
+</ul>
+<p>Or use the voice assistant in the corner of this page.</p>
+<p><a href="/privacy">Privacy policy</a></p>
+__WIDGET__
+</body></html>"""
+
+
+def _home_page():
+    widget = ""
+    if ELEVENLABS_AGENT_ID:
+        widget = (f'<elevenlabs-convai agent-id="{html.escape(ELEVENLABS_AGENT_ID)}"></elevenlabs-convai>\n'
+                  '<script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async '
+                  'type="text/javascript"></script>')
+    return HOME_PAGE.replace("__WIDGET__", widget)
+
+
 @app.get("/")
 def home():
-    return "LeetBot is running. Message it on WhatsApp!", 200
+    """Home page with usage help and the ElevenLabs voice widget."""
+    return _home_page(), 200
 
 
 # Warn early (in the logs) if a key is missing, instead of failing mysteriously later.
